@@ -50,15 +50,51 @@ function calculateRaceResults() {
   const calcSheet = ss.getSheetByName(SHEETS.CALCULATED);
   const boatSheet = ss.getSheetByName(SHEETS.SCRATCH_SHEET);
 
-  // Get scratch sheet data
+  // Get scratch sheet data.
+  // A boat may have multiple rows to record PHRF/sail-number changes mid-season
+  // (e.g., skipper switches to a replacement boat with a different rating).
+  // Col K = EffectiveFrom (optional): the first race date the row applies to.
+  // Blank = "always effective". For each race we pick the row with the latest
+  // EffectiveFrom ≤ race start date, so past races keep their original PHRF.
   const boatData = boatSheet.getDataRange().getValues();
   const boatMap = {};
   for (let i = 1; i < boatData.length; i++) {
     const boatName = String(boatData[i][0]);
+    if (!boatName) continue;
     const sailNumber = String(boatData[i][1]);
     const phrf = boatData[i][7];
-    boatMap[boatName] = { sailNumber, phrf };
+    const raw = boatData[i][10]; // col K = EffectiveFrom
+    let effectiveFrom = null;
+    if (raw instanceof Date && !isNaN(raw.getTime())) {
+      effectiveFrom = raw;
+    } else if (raw) {
+      const d = new Date(raw);
+      if (!isNaN(d.getTime())) effectiveFrom = d;
+    }
+    if (!boatMap[boatName]) boatMap[boatName] = [];
+    boatMap[boatName].push({ sailNumber, phrf, effectiveFrom });
   }
+  // Sort each boat's entries by EffectiveFrom ascending; blank sorts first.
+  Object.values(boatMap).forEach(entries => entries.sort((a, b) => {
+    const ax = a.effectiveFrom ? a.effectiveFrom.getTime() : -Infinity;
+    const bx = b.effectiveFrom ? b.effectiveFrom.getTime() : -Infinity;
+    return ax - bx;
+  }));
+
+  const boatForRace = (boatName, raceDate) => {
+    const entries = boatMap[boatName];
+    if (!entries || entries.length === 0) return null;
+    const t = raceDate instanceof Date ? raceDate.getTime()
+            : raceDate ? new Date(raceDate).getTime() : NaN;
+    if (isNaN(t)) return entries[0];
+    let chosen = null;
+    for (const e of entries) {
+      const eft = e.effectiveFrom ? e.effectiveFrom.getTime() : -Infinity;
+      if (eft <= t) chosen = e;
+      else break;
+    }
+    return chosen || entries[0];
+  };
 
   // Get race entry data
   // Filter to only rows with a valid BoatName in col E (index 4)
@@ -86,7 +122,7 @@ function calculateRaceResults() {
 
     if (!boatName) continue;
 
-    const boat = boatMap[boatName];
+    const boat = boatForRace(boatName, startTime);
     if (!boat) {
       Logger.log(`Warning: Boat "${boatName}" not found in scratch sheet`);
       continue;
