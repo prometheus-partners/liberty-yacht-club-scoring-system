@@ -786,6 +786,8 @@ function onOpen() {
     .addSeparator()
     .addItem('Restore Entry Sheet Formulas', 'restoreEntryFormulas')
     .addItem('Create Sunset Tab', 'createSunsetTab')
+    .addSeparator()
+    .addItem('Set up Run Panel', 'setupRunPanel')
     .addToUi();
 }
 
@@ -806,4 +808,102 @@ function doGet(e) {
   const csv = data.map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
   return ContentService.createTextOutput(csv)
     .setMimeType(ContentService.MimeType.TEXT);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Run panel: race-day action "buttons" on a dedicated tab.
+// Sheets collapses the custom menu into a `>` overflow icon when the browser
+// window is narrow (common on an undocked laptop at the marina). Tabs are
+// always reachable from the bottom strip regardless of width, so we put the
+// actions there as checkbox "buttons" wired through an installable onEdit.
+//
+// One-time setup: run `setupRunPanel` from the script editor, or pick
+// "Set up Run Panel" from the ⛵ Racing Scoring menu on a wide screen.
+// Re-run after copying the sheet to a new season (triggers don't copy).
+// ─────────────────────────────────────────────────────────────────────────────
+
+const RUN_TAB_NAME = '🎯 Run';
+const RUN_FIRST_ROW = 3;
+const RUN_ACTIONS = [
+  ['Calculate All Results',        'calculateAllResults'],
+  ['Calculate Race Results',       'calculateRaceResults'],
+  ['Calculate Series Standings',   'calculateSeriesStandings'],
+  ['Calculate Season Standings',   'calculateSeasonStandings'],
+  ['Calculate Cumulative Results', 'calculateCumulativeResults'],
+  ['Restore Entry Sheet Formulas', 'restoreEntryFormulas'],
+  ['Create Sunset Tab',            'createSunsetTab'],
+];
+
+function setupRunPanel() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(RUN_TAB_NAME);
+  if (!sheet) sheet = ss.insertSheet(RUN_TAB_NAME, 0);
+  sheet.clear();
+
+  sheet.getRange('A1:C1').merge()
+    .setValue('Tap a checkbox to run that action. It will uncheck itself when done.')
+    .setFontWeight('bold').setFontSize(12)
+    .setBackground('#E8F0FE').setHorizontalAlignment('left');
+
+  RUN_ACTIONS.forEach(([label, fnName], i) => {
+    const row = RUN_FIRST_ROW + i;
+    sheet.getRange(row, 1).insertCheckboxes();
+    sheet.getRange(row, 2).setValue(label).setFontSize(14).setVerticalAlignment('middle');
+    sheet.getRange(row, 3).setValue(fnName).setFontColor('#999').setFontSize(10).setVerticalAlignment('middle');
+    sheet.setRowHeight(row, 36);
+  });
+
+  sheet.setColumnWidth(1, 60);
+  sheet.setColumnWidth(2, 280);
+  sheet.setColumnWidth(3, 220);
+  sheet.setFrozenRows(1);
+  sheet.setTabColor('#1A73E8');
+
+  const handler = 'onEditRunPanel';
+  const exists = ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === handler);
+  if (!exists) {
+    ScriptApp.newTrigger(handler).forSpreadsheet(ss).onEdit().create();
+  }
+
+  ss.setActiveSheet(sheet);
+  ss.toast('Run panel ready — tap a checkbox on this tab to run an action.', 'Setup complete', 6);
+}
+
+// Reads the cell value directly rather than e.value — the event property
+// is sometimes a string ("TRUE"/"FALSE") and sometimes undefined for range edits.
+function onEditRunPanel(e) {
+  if (!e || !e.range) return;
+  const range = e.range;
+  if (range.getSheet().getName() !== RUN_TAB_NAME) return;
+  if (range.getColumn() !== 1) return;
+  if (range.getValue() !== true) return;
+
+  const idx = range.getRow() - RUN_FIRST_ROW;
+  if (idx < 0 || idx >= RUN_ACTIONS.length) {
+    range.setValue(false);
+    return;
+  }
+  const [label, fnName] = RUN_ACTIONS[idx];
+  const ss = SpreadsheetApp.getActive();
+  try {
+    dispatchRunAction(fnName);
+    ss.toast(label + ' ✓', 'Done', 4);
+  } catch (err) {
+    ss.toast(String((err && err.message) || err), 'Error in ' + label, 10);
+  } finally {
+    range.setValue(false);
+  }
+}
+
+function dispatchRunAction(fnName) {
+  switch (fnName) {
+    case 'calculateAllResults':        return calculateAllResults();
+    case 'calculateRaceResults':       return calculateRaceResults();
+    case 'calculateSeriesStandings':   return calculateSeriesStandings();
+    case 'calculateSeasonStandings':   return calculateSeasonStandings();
+    case 'calculateCumulativeResults': return calculateCumulativeResults();
+    case 'restoreEntryFormulas':       return restoreEntryFormulas();
+    case 'createSunsetTab':            return createSunsetTab();
+    default: throw new Error('Unknown action: ' + fnName);
+  }
 }
