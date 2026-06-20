@@ -145,6 +145,7 @@ A clean finish scores its place: 1st = 1 point, 2nd = 2 points, nth = n points. 
 | DNF | Did not finish | Starters + 1 | Yes | Yes | Yes |
 | RET | Retired | Starters + 1 | Yes | Yes | Yes |
 | DNC | Did not come to the start | Starters + 2 | No | No | No |
+| DNS | Came to start but did not start | Starters + 1 | Yes | Yes | Yes |
 | DSQ | Disqualified | Starters + 2 | Yes | Yes | Yes |
 | DNE | DSQ, non-excludable | Starters + 2 | Yes | Yes | No |
 | TLE | Time limit expired | Finishers + 2 | Yes | Yes | Yes |

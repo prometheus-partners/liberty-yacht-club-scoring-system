@@ -172,6 +172,8 @@ function calculateRaceResults() {
       return a.correctedSeconds - b.correctedSeconds;
     });
 
+    // SI 17.1.A "# of boats at the starting area" — everyone except DNC.
+    // DNS, DNF, NSC, OCS, RET all came to the start, so they are counted here.
     const numStarters = group.filter(r => r.status !== 'DNC').length;
     let place = 1;
     const numFinishers = group.filter(r => !r.status).length;
@@ -192,6 +194,7 @@ function calculateRaceResults() {
         } else if (r.status === 'TLE') {
           r.points = numFinishers + 2;
         } else {
+          // DNS, DNF, NSC, OCS, RET — boats at the start, scored starters + 1
           r.points = numStarters + 1;
         }
       } else {
@@ -701,7 +704,7 @@ function SUNSET(date) {
  *   C = RaceType (Fleet, Practice Fleet, Pursuit)
  *   D = Course (ALPHA through QUEBEC)
  *   E = BoatName (from Scratch Sheet col A)
- *   M = Status (DNC, DNF, RET, TLE, DSQ, DNE, OCS, BYE, NSC, ABN)
+ *   M = Status (DNC, DNS, DNF, RET, TLE, DSQ, DNE, OCS, BYE, NSC, ABN)
  */
 function restoreEntryFormulas() {
   const MAX_ROWS = 500;
@@ -762,7 +765,7 @@ function restoreEntryFormulas() {
   );
 
   // Col M: Status
-  const statuses = ['DNC', 'DNF', 'RET', 'TLE', 'DSQ', 'DNE', 'OCS', 'BYE', 'NSC', 'ABN'];
+  const statuses = ['DNC', 'DNS', 'DNF', 'RET', 'TLE', 'DSQ', 'DNE', 'OCS', 'BYE', 'NSC', 'ABN'];
   sheet.getRange(2, 13, MAX_ROWS, 1).setDataValidation(
     rule().requireValueInList(statuses, true).setAllowInvalid(false).build()
   );
