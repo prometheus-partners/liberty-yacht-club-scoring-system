@@ -129,6 +129,7 @@ function calculateRaceResults() {
     }
 
     const isPractice = String(raceType).startsWith('Practice');
+    const isPursuit = String(raceType) === 'Pursuit';
 
     let elapsedSeconds = null;
     let correctedSeconds = null;
@@ -137,8 +138,13 @@ function calculateRaceResults() {
     // Practice races still show times but are excluded from standings
     if (finishTime && !status) {
       elapsedSeconds = calculateElapsedSeconds(startTime, finishTime);
-      const tcf = PHRF_TCF_DIVISOR / (PHRF_TCF_BASE + boat.phrf);
-      correctedSeconds = Math.round(elapsedSeconds * tcf);
+      // Pursuit races use a staggered start (slower boats start earlier), so
+      // the first boat to finish wins — a PHRF corrected time is meaningless
+      // and is not calculated. Placement is by actual finish time (see PASS 1).
+      if (!isPursuit) {
+        const tcf = PHRF_TCF_DIVISOR / (PHRF_TCF_BASE + boat.phrf);
+        correctedSeconds = Math.round(elapsedSeconds * tcf);
+      }
     }
 
     results.push({
@@ -146,7 +152,7 @@ function calculateRaceResults() {
       raceNum, series, raceType, classNum, course, boatName,
       sailNumber: boat.sailNumber,
       phrf: Number(boat.phrf),
-      finishTime, elapsedSeconds, correctedSeconds, status, isPractice,
+      finishTime, elapsedSeconds, correctedSeconds, status, isPractice, isPursuit,
       place: null, points: null
     });
   }
@@ -166,12 +172,24 @@ function calculateRaceResults() {
   });
 
   Object.values(raceGroups).forEach(group => {
+    // Pursuit races place by actual finish time (staggered start, first to
+    // finish wins); all other races place by PHRF corrected time.
+    const isPursuitRace = group.some(r => r.isPursuit);
     group.sort((a, b) => {
+      if (isPursuitRace) {
+        const av = (a.status || !a.finishTime) ? null : new Date(a.finishTime).getTime();
+        const bv = (b.status || !b.finishTime) ? null : new Date(b.finishTime).getTime();
+        if (av === null || isNaN(av)) return 1;
+        if (bv === null || isNaN(bv)) return -1;
+        return av - bv;
+      }
       if (a.correctedSeconds === null) return 1;
       if (b.correctedSeconds === null) return -1;
       return a.correctedSeconds - b.correctedSeconds;
     });
 
+    // SI 17.1.A "# of boats at the starting area" — everyone except DNC.
+    // DNS, DNF, NSC, OCS, RET all came to the start, so they are counted here.
     const numStarters = group.filter(r => r.status !== 'DNC').length;
     let place = 1;
     const numFinishers = group.filter(r => !r.status).length;
@@ -192,6 +210,7 @@ function calculateRaceResults() {
         } else if (r.status === 'TLE') {
           r.points = numFinishers + 2;
         } else {
+          // DNS, DNF, NSC, OCS, RET — boats at the start, scored starters + 1
           r.points = numStarters + 1;
         }
       } else {
@@ -254,7 +273,7 @@ function calculateRaceResults() {
       isDNC ? '' : r.date,
       r.raceNum, r.series, r.raceType, r.classNum, r.course, r.boatName, r.sailNumber, r.phrf,
       isDNC ? '' : r.finishTime,
-      r.elapsedSeconds, r.correctedSeconds, r.place,
+      formatDurationDHMS(r.elapsedSeconds), formatDurationDHMS(r.correctedSeconds), r.place,
       r.points !== null && r.points !== undefined ? String(r.points) : '',
       r.status
     ]);
@@ -265,6 +284,7 @@ function calculateRaceResults() {
   if (results.length > 0) {
     calcSheet.getRange(2, 8, results.length, 1).setNumberFormat('@');  // Sail# col H as text
     calcSheet.getRange(2, 9, results.length, 1).setNumberFormat('0');  // PHRF col I as number
+    calcSheet.getRange(2, 11, results.length, 2).setNumberFormat('@'); // Elapsed/Corrected cols K,L as text
     calcSheet.getRange(2, 14, results.length, 1).setNumberFormat('@'); // Points col N as text
   }
 }
@@ -276,6 +296,24 @@ function calculateElapsedSeconds(startTime, finishTime) {
   const start = startTime instanceof Date ? startTime : new Date(startTime);
   const finish = finishTime instanceof Date ? finishTime : new Date(finishTime);
   return Math.round((finish - start) / 1000);
+}
+
+/**
+ * Format a number of seconds as a zero-padded dd:hh:mm:ss string.
+ * Blank/null/non-numeric input returns '' so empty rows stay empty.
+ */
+function formatDurationDHMS(seconds) {
+  if (seconds === null || seconds === undefined || seconds === '') return '';
+  let total = Math.round(Number(seconds));
+  if (isNaN(total)) return '';
+  const sign = total < 0 ? '-' : '';
+  total = Math.abs(total);
+  const d = Math.floor(total / 86400);
+  const h = Math.floor((total % 86400) / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  const pad = n => String(n).padStart(2, '0');
+  return sign + pad(d) + ':' + pad(h) + ':' + pad(m) + ':' + pad(s);
 }
 
 /**
@@ -363,10 +401,13 @@ function calculateSeriesStandings() {
 }
 
 /**
- * Calculate season standings with 75% Race Day participation threshold
- * A "Race Day" is a unique StartDate - boats are credited for the whole day
- * regardless of how many races were held that day.
- * Participation counts if status is anything except DNC (boat showed up).
+ * Calculate season standings with 75% participation threshold.
+ * A "Race Night" is a unique StartDate - boats are credited for the whole
+ * night regardless of how many races were held.
+ * Qualifying participation = (nights the boat showed up, INCLUDING practice
+ * nights) / (scored race nights only). Practice-only nights count toward the
+ * numerator but not the denominator, so attending practice can push a boat
+ * past 100%. Showing up counts if status is anything except DNC.
  * 2026: BYE counts toward qualification (unchanged from 2025).
  */
 function calculateSeasonStandings() {
@@ -384,12 +425,17 @@ function calculateSeasonStandings() {
     return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
   }
 
-  // Pass 1: collect all unique Race Days per class
+  // Pass 1: collect unique *scored* race nights per class (the qualifying
+  // denominator). Practice-only nights are excluded — a boat still gets
+  // numerator credit for showing up to practice (Pass 2), but practice nights
+  // do not raise the bar a boat must clear to qualify.
   const raceDaysByClass = {};
   for (let i = 1; i < data.length; i++) {
     const row = data[i];
     const startDateTime = row[0];
+    const raceType      = row[3];
     const classNum      = row[4];
+    if (String(raceType).startsWith('Practice')) continue;
     const dateKey = toDateKey(startDateTime);
     if (!dateKey) continue;
     if (!raceDaysByClass[classNum]) raceDaysByClass[classNum] = new Set();
@@ -398,7 +444,7 @@ function calculateSeasonStandings() {
 
   Object.keys(raceDaysByClass).sort().forEach(classNum => {
     const dates = Array.from(raceDaysByClass[classNum]).sort();
-    Logger.log(`Class ${classNum} (${dates.length} race days): ${dates.join(', ')}`);
+    Logger.log(`Class ${classNum} (${dates.length} scored race nights): ${dates.join(', ')}`);
   });
 
   // Pass 2: per-boat race day participation and points
@@ -701,7 +747,7 @@ function SUNSET(date) {
  *   C = RaceType (Fleet, Practice Fleet, Pursuit)
  *   D = Course (ALPHA through QUEBEC)
  *   E = BoatName (from Scratch Sheet col A)
- *   M = Status (DNC, DNF, RET, TLE, DSQ, DNE, OCS, BYE, NSC, ABN)
+ *   M = Status (DNC, DNS, DNF, RET, TLE, DSQ, DNE, OCS, BYE, NSC, ABN)
  */
 function restoreEntryFormulas() {
   const MAX_ROWS = 500;
@@ -762,7 +808,7 @@ function restoreEntryFormulas() {
   );
 
   // Col M: Status
-  const statuses = ['DNC', 'DNF', 'RET', 'TLE', 'DSQ', 'DNE', 'OCS', 'BYE', 'NSC', 'ABN'];
+  const statuses = ['DNC', 'DNS', 'DNF', 'RET', 'TLE', 'DSQ', 'DNE', 'OCS', 'BYE', 'NSC', 'ABN'];
   sheet.getRange(2, 13, MAX_ROWS, 1).setDataValidation(
     rule().requireValueInList(statuses, true).setAllowInvalid(false).build()
   );

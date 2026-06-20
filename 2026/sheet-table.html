@@ -448,7 +448,7 @@ function render() {
         td.style.backgroundColor=shadeBg;
         if (/^\d+(\.\d+)?%?$/.test(String(raw).trim()) || /^-?\d+(\.\d+)?$/.test(String(display).trim())) td.classList.add('num');
         const isStatusCol=(headers[i]||'').toUpperCase()==='STATUS';
-        if (isStatusCol && /^(DNC|RET|DNF|TLE|DSQ|DNE|OCS)$/i.test(String(raw).trim())) td.classList.add('status-flag');
+        if (isStatusCol && /^(DNC|DNS|RET|DNF|TLE|DSQ|DNE|OCS)$/i.test(String(raw).trim())) td.classList.add('status-flag');
         tr.appendChild(td);
       }
       tbody.appendChild(tr);

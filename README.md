@@ -132,6 +132,8 @@ TCF = 650 / (550 + PHRF Rating)
 Corrected Time = Elapsed Time × TCF
 ```
 
+Finishing place is decided by corrected time for **Fleet** races. **Pursuit** races use a staggered start (slower boats start earlier, faster boats later), so the first boat across the line wins — no corrected time is calculated and placement is by actual finish time.
+
 ### Points
 
 A clean finish scores its place: 1st = 1 point, 2nd = 2 points, nth = n points. All other outcomes are recorded with a status code in the **Status** column of *Race Results Entry*. The table below shows what each code does — the points formula, whether it counts toward the boat's race-day participation %, whether the points feed into series and season totals, and whether the race counts toward the boat's race count for throwouts.
@@ -145,6 +147,7 @@ A clean finish scores its place: 1st = 1 point, 2nd = 2 points, nth = n points. 
 | DNF | Did not finish | Starters + 1 | Yes | Yes | Yes |
 | RET | Retired | Starters + 1 | Yes | Yes | Yes |
 | DNC | Did not come to the start | Starters + 2 | No | No | No |
+| DNS | Came to start but did not start | Starters + 1 | Yes | Yes | Yes |
 | DSQ | Disqualified | Starters + 2 | Yes | Yes | Yes |
 | DNE | DSQ, non-excludable | Starters + 2 | Yes | Yes | No |
 | TLE | Time limit expired | Finishers + 2 | Yes | Yes | Yes |
@@ -159,12 +162,20 @@ Practice races (any RaceType beginning with "Practice") show elapsed/corrected t
 One throwout for every 7 races sailed.
 
 ### Season Qualification
-Boats must participate in at least **75%** of race days in the season to qualify for season standings.
+A boat qualifies for season standings when its participation reaches at least **75%**, where:
+
+```
+Participation % = (race nights attended, including practice nights) / (scored race nights)
+```
+
+Practice nights count toward the numerator (showing up to practice helps) but not the denominator, so a boat that attends practice can exceed 100%. "Attended" means any status except DNC. Qualification is computed per class.
 
 ---
 
 ## 2026 Rule Changes
 - **BYE scoring**: BYE races are now scored as the average of the boat's other races within the same series (including DNC, RET, etc. in the average). BYE still counts toward the qualification threshold.
+- **Season qualification**: the denominator is now *scored* race nights only (practice-only nights no longer raise the bar), while practice attendance still counts toward the numerator.
+- **Pursuit races**: placed by actual finish time with no PHRF corrected time (staggered start).
 
 ---
 
