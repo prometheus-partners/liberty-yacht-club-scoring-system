@@ -129,6 +129,7 @@ function calculateRaceResults() {
     }
 
     const isPractice = String(raceType).startsWith('Practice');
+    const isPursuit = String(raceType) === 'Pursuit';
 
     let elapsedSeconds = null;
     let correctedSeconds = null;
@@ -137,8 +138,13 @@ function calculateRaceResults() {
     // Practice races still show times but are excluded from standings
     if (finishTime && !status) {
       elapsedSeconds = calculateElapsedSeconds(startTime, finishTime);
-      const tcf = PHRF_TCF_DIVISOR / (PHRF_TCF_BASE + boat.phrf);
-      correctedSeconds = Math.round(elapsedSeconds * tcf);
+      // Pursuit races use a staggered start (slower boats start earlier), so
+      // the first boat to finish wins — a PHRF corrected time is meaningless
+      // and is not calculated. Placement is by actual finish time (see PASS 1).
+      if (!isPursuit) {
+        const tcf = PHRF_TCF_DIVISOR / (PHRF_TCF_BASE + boat.phrf);
+        correctedSeconds = Math.round(elapsedSeconds * tcf);
+      }
     }
 
     results.push({
@@ -146,7 +152,7 @@ function calculateRaceResults() {
       raceNum, series, raceType, classNum, course, boatName,
       sailNumber: boat.sailNumber,
       phrf: Number(boat.phrf),
-      finishTime, elapsedSeconds, correctedSeconds, status, isPractice,
+      finishTime, elapsedSeconds, correctedSeconds, status, isPractice, isPursuit,
       place: null, points: null
     });
   }
@@ -166,7 +172,17 @@ function calculateRaceResults() {
   });
 
   Object.values(raceGroups).forEach(group => {
+    // Pursuit races place by actual finish time (staggered start, first to
+    // finish wins); all other races place by PHRF corrected time.
+    const isPursuitRace = group.some(r => r.isPursuit);
     group.sort((a, b) => {
+      if (isPursuitRace) {
+        const av = (a.status || !a.finishTime) ? null : new Date(a.finishTime).getTime();
+        const bv = (b.status || !b.finishTime) ? null : new Date(b.finishTime).getTime();
+        if (av === null || isNaN(av)) return 1;
+        if (bv === null || isNaN(bv)) return -1;
+        return av - bv;
+      }
       if (a.correctedSeconds === null) return 1;
       if (b.correctedSeconds === null) return -1;
       return a.correctedSeconds - b.correctedSeconds;

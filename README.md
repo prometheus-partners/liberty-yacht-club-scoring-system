@@ -132,6 +132,8 @@ TCF = 650 / (550 + PHRF Rating)
 Corrected Time = Elapsed Time × TCF
 ```
 
+Finishing place is decided by corrected time for **Fleet** races. **Pursuit** races use a staggered start (slower boats start earlier, faster boats later), so the first boat across the line wins — no corrected time is calculated and placement is by actual finish time.
+
 ### Points
 
 A clean finish scores its place: 1st = 1 point, 2nd = 2 points, nth = n points. All other outcomes are recorded with a status code in the **Status** column of *Race Results Entry*. The table below shows what each code does — the points formula, whether it counts toward the boat's race-day participation %, whether the points feed into series and season totals, and whether the race counts toward the boat's race count for throwouts.
