@@ -382,10 +382,13 @@ function calculateSeriesStandings() {
 }
 
 /**
- * Calculate season standings with 75% Race Day participation threshold
- * A "Race Day" is a unique StartDate - boats are credited for the whole day
- * regardless of how many races were held that day.
- * Participation counts if status is anything except DNC (boat showed up).
+ * Calculate season standings with 75% participation threshold.
+ * A "Race Night" is a unique StartDate - boats are credited for the whole
+ * night regardless of how many races were held.
+ * Qualifying participation = (nights the boat showed up, INCLUDING practice
+ * nights) / (scored race nights only). Practice-only nights count toward the
+ * numerator but not the denominator, so attending practice can push a boat
+ * past 100%. Showing up counts if status is anything except DNC.
  * 2026: BYE counts toward qualification (unchanged from 2025).
  */
 function calculateSeasonStandings() {
@@ -403,12 +406,17 @@ function calculateSeasonStandings() {
     return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
   }
 
-  // Pass 1: collect all unique Race Days per class
+  // Pass 1: collect unique *scored* race nights per class (the qualifying
+  // denominator). Practice-only nights are excluded — a boat still gets
+  // numerator credit for showing up to practice (Pass 2), but practice nights
+  // do not raise the bar a boat must clear to qualify.
   const raceDaysByClass = {};
   for (let i = 1; i < data.length; i++) {
     const row = data[i];
     const startDateTime = row[0];
+    const raceType      = row[3];
     const classNum      = row[4];
+    if (String(raceType).startsWith('Practice')) continue;
     const dateKey = toDateKey(startDateTime);
     if (!dateKey) continue;
     if (!raceDaysByClass[classNum]) raceDaysByClass[classNum] = new Set();
@@ -417,7 +425,7 @@ function calculateSeasonStandings() {
 
   Object.keys(raceDaysByClass).sort().forEach(classNum => {
     const dates = Array.from(raceDaysByClass[classNum]).sort();
-    Logger.log(`Class ${classNum} (${dates.length} race days): ${dates.join(', ')}`);
+    Logger.log(`Class ${classNum} (${dates.length} scored race nights): ${dates.join(', ')}`);
   });
 
   // Pass 2: per-boat race day participation and points

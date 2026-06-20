@@ -162,12 +162,20 @@ Practice races (any RaceType beginning with "Practice") show elapsed/corrected t
 One throwout for every 7 races sailed.
 
 ### Season Qualification
-Boats must participate in at least **75%** of race days in the season to qualify for season standings.
+A boat qualifies for season standings when its participation reaches at least **75%**, where:
+
+```
+Participation % = (race nights attended, including practice nights) / (scored race nights)
+```
+
+Practice nights count toward the numerator (showing up to practice helps) but not the denominator, so a boat that attends practice can exceed 100%. "Attended" means any status except DNC. Qualification is computed per class.
 
 ---
 
 ## 2026 Rule Changes
 - **BYE scoring**: BYE races are now scored as the average of the boat's other races within the same series (including DNC, RET, etc. in the average). BYE still counts toward the qualification threshold.
+- **Season qualification**: the denominator is now *scored* race nights only (practice-only nights no longer raise the bar), while practice attendance still counts toward the numerator.
+- **Pursuit races**: placed by actual finish time with no PHRF corrected time (staggered start).
 
 ---
 
