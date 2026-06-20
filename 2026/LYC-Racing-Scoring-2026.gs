@@ -273,7 +273,7 @@ function calculateRaceResults() {
       isDNC ? '' : r.date,
       r.raceNum, r.series, r.raceType, r.classNum, r.course, r.boatName, r.sailNumber, r.phrf,
       isDNC ? '' : r.finishTime,
-      r.elapsedSeconds, r.correctedSeconds, r.place,
+      formatDurationDHMS(r.elapsedSeconds), formatDurationDHMS(r.correctedSeconds), r.place,
       r.points !== null && r.points !== undefined ? String(r.points) : '',
       r.status
     ]);
@@ -284,6 +284,7 @@ function calculateRaceResults() {
   if (results.length > 0) {
     calcSheet.getRange(2, 8, results.length, 1).setNumberFormat('@');  // Sail# col H as text
     calcSheet.getRange(2, 9, results.length, 1).setNumberFormat('0');  // PHRF col I as number
+    calcSheet.getRange(2, 11, results.length, 2).setNumberFormat('@'); // Elapsed/Corrected cols K,L as text
     calcSheet.getRange(2, 14, results.length, 1).setNumberFormat('@'); // Points col N as text
   }
 }
@@ -295,6 +296,24 @@ function calculateElapsedSeconds(startTime, finishTime) {
   const start = startTime instanceof Date ? startTime : new Date(startTime);
   const finish = finishTime instanceof Date ? finishTime : new Date(finishTime);
   return Math.round((finish - start) / 1000);
+}
+
+/**
+ * Format a number of seconds as a zero-padded dd:hh:mm:ss string.
+ * Blank/null/non-numeric input returns '' so empty rows stay empty.
+ */
+function formatDurationDHMS(seconds) {
+  if (seconds === null || seconds === undefined || seconds === '') return '';
+  let total = Math.round(Number(seconds));
+  if (isNaN(total)) return '';
+  const sign = total < 0 ? '-' : '';
+  total = Math.abs(total);
+  const d = Math.floor(total / 86400);
+  const h = Math.floor((total % 86400) / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  const pad = n => String(n).padStart(2, '0');
+  return sign + pad(d) + ':' + pad(h) + ':' + pad(m) + ':' + pad(s);
 }
 
 /**
