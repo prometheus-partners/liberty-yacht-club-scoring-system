@@ -373,7 +373,8 @@ function calculateSeriesStandings() {
     Object.keys(boats).forEach(boatName => {
       const races = boats[boatName];
       const numRaces = races.length;
-      const entitledThrowouts = Math.floor(numRaces / 7);
+      // SI D: one excluded race for every 5 races in a Series a boat is scored
+      const entitledThrowouts = Math.floor(numRaces / 5);
 
       // DNE scores cannot be discarded — drop only from the non-DNE pool
       const dneRaces = races.filter(r => r.status === 'DNE');

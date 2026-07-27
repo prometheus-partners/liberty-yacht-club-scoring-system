@@ -136,30 +136,44 @@ Finishing place is decided by corrected time for **Fleet** races. **Pursuit** ra
 
 ### Points
 
-A clean finish scores its place: 1st = 1 point, 2nd = 2 points, nth = n points. All other outcomes are recorded with a status code in the **Status** column of *Race Results Entry*. The table below shows what each code does — the points formula, whether it counts toward the boat's race-day participation %, whether the points feed into series and season totals, and whether the race counts toward the boat's race count for throwouts.
+A clean finish scores its place: 1st = 1 point, 2nd = 2 points, nth = n points (SI 17.1 A). All other outcomes are recorded with a status code in the **Status** column of *Race Results Entry*.
+
+Series and Season are scored differently and must be read as separate columns — **DNC is scored in the Series but has no score at all in the Season** (SI 17.2 A vs SI 17.3 A). Likewise, counting toward a boat's throwout *entitlement* is a different question from whether that race can *be* thrown out: a DNE counts toward the entitlement but can never be the race dropped.
 
 ### Status Codes
 
-| Code | Meaning | Points awarded | Counts for participation %? | Included in series/season totals? | Counts as a race for throwouts? |
-|------|---------|----------------|-----------------------------|-----------------------------------|---------------------------------|
-| *(blank)* | Clean finish | Place (1, 2, 3…) | Yes | Yes | Yes |
-| OCS | On course side at start | Starters + 1 | Yes | Yes | Yes |
-| DNF | Did not finish | Starters + 1 | Yes | Yes | Yes |
-| RET | Retired | Starters + 1 | Yes | Yes | Yes |
-| DNC | Did not come to the start | Starters + 2 | No | No | No |
-| DNS | Came to start but did not start | Starters + 1 | Yes | Yes | Yes |
-| DSQ | Disqualified | Starters + 2 | Yes | Yes | Yes |
-| DNE | DSQ, non-excludable | Starters + 2 | Yes | Yes | No |
-| TLE | Time limit expired | Finishers + 2 | Yes | Yes | Yes |
-| BYE (2025) | Series bye | 0 | Yes | Yes | Yes |
-| BYE (2026+) | Series bye | Average of boat's other races in series | Yes | Yes | Yes |
-| NSC | Did not sail the course | Starters + 1 (same as DNF) | Yes | Yes | Yes |
-| ABN | Race abandoned, boat was at the line | None — no number recorded | Yes | No | No |
+| Code | Meaning | Points awarded | Participation %? | In Series score? | In Season score? | Counts toward throwout entitlement? | Can be thrown out? |
+|------|---------|----------------|------------------|------------------|------------------|-------------------------------------|--------------------|
+| *(blank)* | Clean finish | Place (1, 2, 3…) | Yes | Yes | Yes | Yes | Yes |
+| OCS | On course side at start | Starters + 1 | Yes | Yes | Yes | Yes | Yes |
+| DNF | Did not finish | Starters + 1 | Yes | Yes | Yes | Yes | Yes |
+| RET | Retired | Starters + 1 | Yes | Yes | Yes | Yes | Yes |
+| DNC | Did not come to the start | Starters + 2 | No | **Yes** | **No** | Series only | Yes |
+| DNS | Came to start but did not start | Starters + 1 | Yes | Yes | Yes | Yes | Yes |
+| DSQ | Disqualified | Starters + 2 | Yes | Yes | Yes | Yes | Yes |
+| DNE | DSQ, non-excludable | Starters + 2 | Yes | Yes | Yes | **Yes** | **No** |
+| TLE | Time limit expired | Finishers + 2 | Yes | Yes | Yes | Yes | Yes |
+| BYE (2025) | Series bye | 0 | Yes | Yes | Yes | Yes | Yes |
+| BYE (2026+) | Series bye | Average of boat's other races in series | Yes | Yes | Yes | Yes | Yes |
+| NSC | Did not sail the course | Starters + 1 (same as DNF) | Yes | Yes | Yes | Yes | Yes |
+| ABN | Race abandoned, boat was at the line | None — no number recorded | Yes | No | No | No | n/a |
+
+"Starters" means boats that came to the starting area — everyone except DNC (SI 17.1 B).
 
 Practice races (any RaceType beginning with "Practice") show elapsed/corrected times for reference but never receive points and are excluded from all standings.
 
 ### Throwouts
-One throwout for every 7 races sailed.
+
+Series and Season use **different divisors**. This is intentional and comes straight from the SIs:
+
+| Standing | Rule | Divisor | Example |
+|----------|------|---------|---------|
+| Series | SI 17.2 D — "one excluded race for every 5 races in a Series a boat is scored" | 5 | 5–9 races → 1 throwout; 10–14 → 2 |
+| Season | SI 17.3 C — "one throw-out race for every 7 races a yacht is scored" | 7 | 7–13 races → 1 throwout; 14–20 → 2 |
+
+The races dropped are the boat's worst scores. DNE scores are never dropped (non-excludable), though a DNE still counts toward how many throwouts the boat earns.
+
+Per SI 17.3 C, a thrown-out race still counts toward qualification but is not one of the boat's scored races — so the Season average divides by races kept, not races sailed (SI 17.3 D).
 
 ### Season Qualification
 A boat qualifies for season standings when its participation reaches at least **75%**, where:
