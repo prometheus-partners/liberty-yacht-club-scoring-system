@@ -251,8 +251,9 @@ function calculateRaceResults() {
       Logger.log(`BYE for ${r.boatName} in Series ${r.series} Class ${r.classNum}: no other races yet, scored 0`);
     } else {
       const sum = otherPoints.reduce((acc, p) => acc + p, 0);
-      // Round to 2 decimal places; stored as string like other points
-      r.points = Math.round((sum / otherPoints.length) * 100) / 100;
+      // SI 17.1 C: average to the nearest tenth of a point, 0.05 rounded
+      // upward. Math.round rounds halves up, matching the SI's direction.
+      r.points = Math.round((sum / otherPoints.length) * 10) / 10;
       Logger.log(`BYE for ${r.boatName} Series ${r.series} Class ${r.classNum}: avg of [${otherPoints.join(', ')}] = ${r.points}`);
     }
     r.place = null;

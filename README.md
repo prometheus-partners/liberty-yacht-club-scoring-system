@@ -154,7 +154,7 @@ Series and Season are scored differently and must be read as separate columns �
 | DNE | DSQ, non-excludable | Starters + 2 | Yes | Yes | Yes | **Yes** | **No** |
 | TLE | Time limit expired | Finishers + 2 | Yes | Yes | Yes | Yes | Yes |
 | BYE (2025) | Series bye | 0 | Yes | Yes | Yes | Yes | Yes |
-| BYE (2026+) | Series bye | Average of boat's other races in series | Yes | Yes | Yes | Yes | Yes |
+| BYE (2026+) | Series bye | Average of boat's other races in series, to the nearest tenth | Yes | Yes | Yes | Yes | Yes |
 | NSC | Did not sail the course | Starters + 1 (same as DNF) | Yes | Yes | Yes | Yes | Yes |
 | ABN | Race abandoned, boat was at the line | None — no number recorded | Yes | No | No | No | n/a |
 
@@ -187,7 +187,7 @@ Practice nights count toward the numerator (showing up to practice helps) but no
 ---
 
 ## 2026 Rule Changes
-- **BYE scoring**: BYE races are now scored as the average of the boat's other races within the same series (including DNC, RET, etc. in the average). BYE still counts toward the qualification threshold.
+- **BYE scoring**: BYE races are now scored as the average of the boat's other races within the same series (including DNC, RET, etc. in the average), rounded to the nearest tenth of a point with 0.05 rounding upward, per SI 17.1 C. BYE still counts toward the qualification threshold. Only one BYE is allowed per series (SI 17.1 C) — this is not enforced by the script.
 - **Season qualification**: the denominator is now *scored* race nights only (practice-only nights no longer raise the bar), while practice attendance still counts toward the numerator.
 - **Pursuit races**: placed by actual finish time with no PHRF corrected time (staggered start).
 
